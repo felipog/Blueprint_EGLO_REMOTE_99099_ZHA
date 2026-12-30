@@ -47,6 +47,7 @@ After a push, users must re-import the blueprint in Home Assistant (Settings > A
 - 2026-12-30: Added a double press action for favorites 1 and 2, at the user's request. Tested with simulated presses 20 to 450 ms apart, with both event kinds.
 - 2026-12-30: Removed the separate "Custom action with double press" option at the user's request. Double press is now part of "Custom action" and is off when left empty.
 - 2026-12-30: The user confirmed that double press works on the real remote, with the 500 ms window.
+- 2026-12-30: Published release v1.0.0 on GitHub (commit `a919497`). Users still import from `main`; releases only mark stable versions and announce changes.
 
 ## Open points
 
