@@ -24,6 +24,7 @@ Home Assistant automation blueprint for the EGLO connect.z remote 99099 (AwoX `E
 - The wheel always moves to a random hue at least 60 degrees away.
 - Warm/cold: a press moves 64 mireds. Holding, or pressing again at the lamp's limit, switches to an adjustable RGB shade beyond the white range (`extra_white`).
 - Favorites: save/recall color, or custom actions, chosen separately for each. Colors go in an `input_text` helper if one is set, otherwise in a `scene.create` scene that is lost on restart.
+- Double press exists only for favorites, as a third function (`double`), so the default and `action` modes have no delay. It is done in the blueprint, not the quirk, so it works without the quirk. The first press waits 500 ms for the second. The second press also queues its own run, so the first run creates a temporary `scene.<automation>_double_press` to tell that run to do nothing; that run deletes it.
 - ⟲ moves the hue by 30 degrees. EGLO's intended function is unknown, so this was our choice.
 
 ## Testing
@@ -43,7 +44,8 @@ After a push, users must re-import the blueprint in Home Assistant (Settings > A
 - 2026-12-30: With the quirk installed on the real remote, only favorites with custom actions worked. Cause: 2 or 3 was selected without a lamp set. Confirmed by the user: after pressing 1, red and the other buttons worked. An unset lamp now falls back to lamp 1.
 - 2026-12-30: The user confirmed on the real remote that 2 and 3 fall back to lamp 1 when only one lamp is set, and that the rest looks good.
 - 2026-12-30: The user tested separate lamps on 2 and 3 with the real remote: a `ZB-CL01` (eWeLight) and an `LCT012` (Signify Netherlands B.V.). A favorite with custom actions also controlled a `TS130F` shutter (`_TZ3210_dwytrmda`), with both press and hold.
+- 2026-12-30: Added a double press action for favorites 1 and 2, at the user's request. Tested with simulated presses 20 to 450 ms apart, with both event kinds.
 
 ## Open points
 
-- None.
+- Double press has not been tried on the real remote. Check that two quick presses arrive within 500 ms. When confirmed, update "Status" in the README.

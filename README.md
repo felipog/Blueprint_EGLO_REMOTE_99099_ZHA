@@ -24,6 +24,8 @@ A Home Assistant automation blueprint for the EGLO connect.z remote, article 990
 | ♥1, ♥2 | Use the saved color, or your action | Save the color, or your action | No |
 | 1, 2, 3 | Choose the lamp the other buttons control | – | Yes |
 
+♥1 and ♥2 can also have a [double press](#favorites) action. This does not need the quirk.
+
 If no lamp is set for 2 or 3, that number controls lamp 1. Without the quirk, every button controls lamp 1, and a short press on red, green or blue only turns the lamp on.
 
 ## Warm and cold white
@@ -36,6 +38,7 @@ Each favorite has its own setting:
 
 - **Save / use color**: hold to save the lamp's color and brightness, press to bring them back. Each lamp has its own saved color.
 - **Custom action**: run any Home Assistant actions, with separate ones for press and hold.
+- **Custom action with double press**: the same, plus an action for two presses within half a second. A single press then reacts half a second later, because it waits for a possible second press.
 
 Saved colors are lost when Home Assistant restarts, unless you give the favorite a storage helper. Create one under **Settings > Devices & services > Helpers > Create helper > Text**, and select it in the automation. Use a different helper for each favorite and each automation.
 
@@ -76,6 +79,8 @@ Devices used with the real remote:
 | Lamp | `ZB-CL01` | eWeLight | Lamp 2 or 3 |
 | Lamp | `LCT012` | Signify Netherlands B.V. | Lamp 2 or 3 |
 | Shutter | `TS130F` | `_TZ3210_dwytrmda` | Favorite with custom actions, press and hold |
+
+Double press has only been tested with simulated button presses so far.
 
 If something does not work with your lamps, please open an issue.
 

@@ -82,6 +82,8 @@ blueprint:
             **Save / use color**: hold the button to save the lamp's current color
             and brightness, press it to bring them back.
             **Custom action**: run the actions chosen below instead.
+            **Custom action with double press**: the same, plus a double press. A
+            single press then reacts half a second later.
           default: color
           selector:
             select:
@@ -90,6 +92,8 @@ blueprint:
                   value: color
                 - label: Custom action
                   value: action
+                - label: Custom action with double press
+                  value: double
         fav1_helper:
           name: "Favorite 1: storage (optional)"
           description: >-
@@ -102,13 +106,19 @@ blueprint:
                 - domain: input_text
         fav1_press:
           name: "Favorite 1: press action"
-          description: "Only for *Custom action*. Runs on a short press."
+          description: "Only for *Custom action*, with or without double press. Runs on a short press."
           default: []
           selector:
             action: {}
         fav1_hold:
           name: "Favorite 1: hold action"
-          description: "Only for *Custom action*. Runs when the button is held."
+          description: "Only for *Custom action*, with or without double press. Runs when the button is held."
+          default: []
+          selector:
+            action: {}
+        fav1_double:
+          name: "Favorite 1: double press action"
+          description: "Only for *Custom action with double press*. Runs on two quick presses."
           default: []
           selector:
             action: {}
@@ -122,6 +132,8 @@ blueprint:
             **Save / use color**: hold the button to save the lamp's current color
             and brightness, press it to bring them back.
             **Custom action**: run the actions chosen below instead.
+            **Custom action with double press**: the same, plus a double press. A
+            single press then reacts half a second later.
           default: color
           selector:
             select:
@@ -130,6 +142,8 @@ blueprint:
                   value: color
                 - label: Custom action
                   value: action
+                - label: Custom action with double press
+                  value: double
         fav2_helper:
           name: "Favorite 2: storage (optional)"
           description: >-
@@ -142,13 +156,19 @@ blueprint:
                 - domain: input_text
         fav2_press:
           name: "Favorite 2: press action"
-          description: "Only for *Custom action*. Runs on a short press."
+          description: "Only for *Custom action*, with or without double press. Runs on a short press."
           default: []
           selector:
             action: {}
         fav2_hold:
           name: "Favorite 2: hold action"
-          description: "Only for *Custom action*. Runs when the button is held."
+          description: "Only for *Custom action*, with or without double press. Runs when the button is held."
+          default: []
+          selector:
+            action: {}
+        fav2_double:
+          name: "Favorite 2: double press action"
+          description: "Only for *Custom action with double press*. Runs on two quick presses."
           default: []
           selector:
             action: {}
@@ -198,19 +218,71 @@ variables:
   fav2_helper: !input fav2_helper
   fav_mode: "{{ fav1_mode if fav == 1 else fav2_mode }}"
   fav_helper: "{{ fav1_helper if fav == 1 else fav2_helper }}"
+  double_marker: "scene.{{ this.entity_id.split('.')[1] }}_double_press"
 
 conditions:
   - "{{ button != 'none' }}"
 
 actions:
   - choose:
+      # Double press: the first press waits for the second one. The second press
+      # also starts its own run, which is queued behind the first. A temporary
+      # scene, created after the second press, tells that run to do nothing.
+      - conditions: >-
+          {{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'double'
+             and states[double_marker] is not none
+             and states[double_marker].last_updated >= trigger.event.time_fired }}
+        sequence:
+          - action: scene.delete
+            target:
+              entity_id: "{{ double_marker }}"
+
+      - conditions: "{{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'double' }}"
+        sequence:
+          - wait_for_trigger:
+              - trigger: event
+                event_type: zha_event
+                event_data:
+                  device_id: !input remote
+                  command: recall
+                  params:
+                    scene_id: "{{ fav }}"
+              - trigger: event
+                event_type: zha_event
+                event_data:
+                  device_id: !input remote
+                  command: eglo_button
+                  args:
+                    button: "fav{{ fav }}"
+                    press: short
+            timeout:
+              milliseconds: 500
+          - variables:
+              double: "{{ wait.trigger is not none }}"
+          - if: "{{ double }}"
+            then:
+              - action: scene.create
+                data:
+                  scene_id: "{{ double_marker.split('.')[1] }}"
+                  snapshot_entities:
+                    - "{{ this.entity_id }}"
+          - choose:
+              - conditions: "{{ fav == 1 and double }}"
+                sequence: !input fav1_double
+              - conditions: "{{ fav == 2 and double }}"
+                sequence: !input fav2_double
+              - conditions: "{{ fav == 1 }}"
+                sequence: !input fav1_press
+              - conditions: "{{ fav == 2 }}"
+                sequence: !input fav2_press
+
       - conditions: "{{ button == 'fav1_short' and fav_mode == 'action' }}"
         sequence: !input fav1_press
-      - conditions: "{{ button == 'fav1_long' and fav_mode == 'action' }}"
+      - conditions: "{{ button == 'fav1_long' and fav_mode in ['action', 'double'] }}"
         sequence: !input fav1_hold
       - conditions: "{{ button == 'fav2_short' and fav_mode == 'action' }}"
         sequence: !input fav2_press
-      - conditions: "{{ button == 'fav2_long' and fav_mode == 'action' }}"
+      - conditions: "{{ button == 'fav2_long' and fav_mode in ['action', 'double'] }}"
         sequence: !input fav2_hold
 
       # The remote sends an extra "on" after most color buttons: skip it if the
