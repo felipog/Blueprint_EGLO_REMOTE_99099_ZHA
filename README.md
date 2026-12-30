@@ -37,8 +37,7 @@ Holding warm or cold, or pressing it again at the lamp's limit, goes past the la
 Each favorite has its own setting:
 
 - **Save / use color**: hold to save the lamp's color and brightness, press to bring them back. Each lamp has its own saved color.
-- **Custom action**: run any Home Assistant actions, with separate ones for press and hold.
-- **Custom action with double press**: the same, plus an action for two presses within half a second. A single press then reacts half a second later, because it waits for a possible second press.
+- **Custom action**: run any Home Assistant actions, with separate ones for press, hold and double press (two presses within half a second). Leave double press empty if you do not need it: when it is set, a single press reacts half a second later, because it waits for a possible second press.
 
 Saved colors are lost when Home Assistant restarts, unless you give the favorite a storage helper. Create one under **Settings > Devices & services > Helpers > Create helper > Text**, and select it in the automation. Use a different helper for each favorite and each automation.
 

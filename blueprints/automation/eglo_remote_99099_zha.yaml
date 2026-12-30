@@ -82,8 +82,6 @@ blueprint:
             **Save / use color**: hold the button to save the lamp's current color
             and brightness, press it to bring them back.
             **Custom action**: run the actions chosen below instead.
-            **Custom action with double press**: the same, plus a double press. A
-            single press then reacts half a second later.
           default: color
           selector:
             select:
@@ -92,8 +90,6 @@ blueprint:
                   value: color
                 - label: Custom action
                   value: action
-                - label: Custom action with double press
-                  value: double
         fav1_helper:
           name: "Favorite 1: storage (optional)"
           description: >-
@@ -106,19 +102,22 @@ blueprint:
                 - domain: input_text
         fav1_press:
           name: "Favorite 1: press action"
-          description: "Only for *Custom action*, with or without double press. Runs on a short press."
+          description: "Only for *Custom action*. Runs on a short press."
           default: []
           selector:
             action: {}
         fav1_hold:
           name: "Favorite 1: hold action"
-          description: "Only for *Custom action*, with or without double press. Runs when the button is held."
+          description: "Only for *Custom action*. Runs when the button is held."
           default: []
           selector:
             action: {}
         fav1_double:
           name: "Favorite 1: double press action"
-          description: "Only for *Custom action with double press*. Runs on two quick presses."
+          description: >-
+            Only for *Custom action*. Runs on two quick presses. Leave empty if
+            you do not need it: with an action here, a single press reacts half
+            a second later.
           default: []
           selector:
             action: {}
@@ -132,8 +131,6 @@ blueprint:
             **Save / use color**: hold the button to save the lamp's current color
             and brightness, press it to bring them back.
             **Custom action**: run the actions chosen below instead.
-            **Custom action with double press**: the same, plus a double press. A
-            single press then reacts half a second later.
           default: color
           selector:
             select:
@@ -142,8 +139,6 @@ blueprint:
                   value: color
                 - label: Custom action
                   value: action
-                - label: Custom action with double press
-                  value: double
         fav2_helper:
           name: "Favorite 2: storage (optional)"
           description: >-
@@ -156,19 +151,22 @@ blueprint:
                 - domain: input_text
         fav2_press:
           name: "Favorite 2: press action"
-          description: "Only for *Custom action*, with or without double press. Runs on a short press."
+          description: "Only for *Custom action*. Runs on a short press."
           default: []
           selector:
             action: {}
         fav2_hold:
           name: "Favorite 2: hold action"
-          description: "Only for *Custom action*, with or without double press. Runs when the button is held."
+          description: "Only for *Custom action*. Runs when the button is held."
           default: []
           selector:
             action: {}
         fav2_double:
           name: "Favorite 2: double press action"
-          description: "Only for *Custom action with double press*. Runs on two quick presses."
+          description: >-
+            Only for *Custom action*. Runs on two quick presses. Leave empty if
+            you do not need it: with an action here, a single press reacts half
+            a second later.
           default: []
           selector:
             action: {}
@@ -225,11 +223,12 @@ conditions:
 
 actions:
   - choose:
-      # Double press: the first press waits for the second one. The second press
+      # Favorite press with a custom action. If a double press action is set, the
+      # first press waits for the second one. The second press
       # also starts its own run, which is queued behind the first. A temporary
       # scene, created after the second press, tells that run to do nothing.
       - conditions: >-
-          {{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'double'
+          {{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'action'
              and states[double_marker] is not none
              and states[double_marker].last_updated >= trigger.event.time_fired }}
         sequence:
@@ -237,8 +236,36 @@ actions:
             target:
               entity_id: "{{ double_marker }}"
 
-      - conditions: "{{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'double' }}"
+      - conditions: "{{ button in ['fav1_short', 'fav2_short'] and fav_mode == 'action' }}"
         sequence:
+          # Find out whether a double press action is set. Blueprints cannot check
+          # this directly, and loading the action into a variable would stop the
+          # run if one of its templates needs something that only exists later.
+          # An event ignores such errors, so send the action in one and read it.
+          - variables:
+              has_double: true
+          - parallel:
+              - sequence:
+                  - wait_for_trigger:
+                      - trigger: event
+                        event_type: eglo_99099_double_press_check
+                        context:
+                          id: "{{ context.id }}"
+                    timeout:
+                      milliseconds: 100
+                  - variables:
+                      has_double: >-
+                        {{ wait.trigger is none
+                           or wait.trigger.event.data.action | default('set') | length > 0 }}
+              - if: "{{ fav == 1 }}"
+                then:
+                  - event: eglo_99099_double_press_check
+                    event_data:
+                      action: !input fav1_double
+                else:
+                  - event: eglo_99099_double_press_check
+                    event_data:
+                      action: !input fav2_double
           - wait_for_trigger:
               - trigger: event
                 event_type: zha_event
@@ -256,7 +283,7 @@ actions:
                     button: "fav{{ fav }}"
                     press: short
             timeout:
-              milliseconds: 500
+              milliseconds: "{{ 500 if has_double else 0 }}"
           - variables:
               double: "{{ wait.trigger is not none }}"
           - if: "{{ double }}"
@@ -276,13 +303,9 @@ actions:
               - conditions: "{{ fav == 2 }}"
                 sequence: !input fav2_press
 
-      - conditions: "{{ button == 'fav1_short' and fav_mode == 'action' }}"
-        sequence: !input fav1_press
-      - conditions: "{{ button == 'fav1_long' and fav_mode in ['action', 'double'] }}"
+      - conditions: "{{ button == 'fav1_long' and fav_mode == 'action' }}"
         sequence: !input fav1_hold
-      - conditions: "{{ button == 'fav2_short' and fav_mode == 'action' }}"
-        sequence: !input fav2_press
-      - conditions: "{{ button == 'fav2_long' and fav_mode in ['action', 'double'] }}"
+      - conditions: "{{ button == 'fav2_long' and fav_mode == 'action' }}"
         sequence: !input fav2_hold
 
       # The remote sends an extra "on" after most color buttons: skip it if the
