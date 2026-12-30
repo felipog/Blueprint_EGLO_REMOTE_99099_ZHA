@@ -46,7 +46,8 @@ After a push, users must re-import the blueprint in Home Assistant (Settings > A
 - 2026-12-30: The user tested separate lamps on 2 and 3 with the real remote: a `ZB-CL01` (eWeLight) and an `LCT012` (Signify Netherlands B.V.). A favorite with custom actions also controlled a `TS130F` shutter (`_TZ3210_dwytrmda`), with both press and hold.
 - 2026-12-30: Added a double press action for favorites 1 and 2, at the user's request. Tested with simulated presses 20 to 450 ms apart, with both event kinds.
 - 2026-12-30: Removed the separate "Custom action with double press" option at the user's request. Double press is now part of "Custom action" and is off when left empty.
+- 2026-12-30: The user confirmed that double press works on the real remote, with the 500 ms window.
 
 ## Open points
 
-- Double press has not been tried on the real remote. Check that two quick presses arrive within 500 ms. When confirmed, update "Status" in the README.
+- None.

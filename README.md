@@ -69,7 +69,7 @@ The quirk is written for Home Assistant 2026.12.
 
 ## Status
 
-Tested with simulated button presses on Home Assistant 2026.12.4 and ZHA 2.5.2. The events without the quirk match recordings from a real remote. The blueprint and quirk also work on a real remote with separate lamps on 1, 2 and 3.
+Tested with simulated button presses on Home Assistant 2026.12.4 and ZHA 2.5.2. The events without the quirk match recordings from a real remote. The blueprint and quirk also work on a real remote with separate lamps on 1, 2 and 3, and so does double press on the favorites.
 
 Devices used with the real remote:
 
@@ -78,8 +78,6 @@ Devices used with the real remote:
 | Lamp | `ZB-CL01` | eWeLight | Lamp 2 or 3 |
 | Lamp | `LCT012` | Signify Netherlands B.V. | Lamp 2 or 3 |
 | Shutter | `TS130F` | `_TZ3210_dwytrmda` | Favorite with custom actions, press and hold |
-
-Double press has only been tested with simulated button presses so far.
 
 If something does not work with your lamps, please open an issue.
 
