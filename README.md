@@ -26,6 +26,10 @@ A Home Assistant automation blueprint for the EGLO connect.z remote, article 990
 
 Without the quirk, every button controls lamp 1, and a short press on red, green or blue only turns the lamp on.
 
+## Warm and cold white
+
+Holding warm or cold, or pressing it again at the lamp's limit, goes past the lamp's own white range by using its color LEDs. You can adjust both shades, or turn this off, under **Warm and cold white** in the automation. Some lamps are dimmer in this mode.
+
 ## Favorites
 
 Each favorite has its own setting:
@@ -57,7 +61,7 @@ The quirk is written for Home Assistant 2026.12.
 ## Troubleshooting
 
 - **Nothing happens:** go to **Developer tools > Events**, listen to `zha_event` and press a button. If no event appears, pair the remote again.
-- **The remote is not in the list:** the blueprint shows ZHA devices made by `AwoX`. Check the manufacturer on the device page.
+- **The remote is not in the list:** the blueprint only shows the model `ERCU_3groups_Zm` by `AwoX`. If the device page shows `TLSR82xx`, update the remote's firmware with the AwoX app and pair it again.
 - **Lamps 2 and 3 do not react:** check that the quirk is loaded. Then press 2, press ⏻, and look for `group: 2` in the `zha_event`.
 - **The remote seems asleep:** press any button other than 1, 2 or 3 to wake it.
 

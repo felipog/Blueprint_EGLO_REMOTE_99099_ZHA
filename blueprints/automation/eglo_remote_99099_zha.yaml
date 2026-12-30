@@ -22,6 +22,7 @@ blueprint:
           filter:
             - integration: zha
               manufacturer: AwoX
+              model: ERCU_3groups_Zm
     lamp_1:
       name: Lamp 1
       description: Lamp or light group controlled after pressing 1.
@@ -45,6 +46,32 @@ blueprint:
         entity:
           filter:
             - domain: light
+    whites:
+      name: Warm and cold white
+      icon: mdi:thermometer
+      collapsed: true
+      input:
+        extra_white:
+          name: Extra warm and cold
+          description: >-
+            Go past the lamp's own white range by using its color LEDs. Used when
+            warm or cold is held, or pressed again at the limit. Turn this off if
+            your lamp gets too dim. Lamps without color ignore it.
+          default: true
+          selector:
+            boolean: {}
+        coldest_color:
+          name: Coldest white
+          description: A stronger blue looks colder.
+          default: [190, 215, 255]
+          selector:
+            color_rgb: {}
+        warmest_color:
+          name: Warmest white
+          description: A stronger orange looks warmer.
+          default: [255, 147, 41]
+          selector:
+            color_rgb: {}
     favorite_1:
       name: "Favorite 1 (heart 1)"
       icon: mdi:heart
@@ -158,6 +185,9 @@ variables:
   group: "{{ trigger.event.data.args.group if trigger.event.data.command | default('') == 'eglo_button' else 1 }}"
   lamp: "{{ [lamp_1, lamp_2, lamp_3][group - 1] }}"
   fav: "{{ 2 if button.startswith('fav2') else 1 }}"
+  extra_white: !input extra_white
+  coldest_color: !input coldest_color
+  warmest_color: !input warmest_color
   fav1_mode: !input fav1_mode
   fav2_mode: !input fav2_mode
   fav1_helper: !input fav1_helper
@@ -251,24 +281,50 @@ actions:
                 - 100
               transition: 0.2
 
+      # Positions run from the warmest color, through the lamp's own white range,
+      # to the coldest color. "at" is the current one.
       - conditions: "{{ button.split('_')[0] in ['warm', 'cold'] }}"
         sequence:
           - variables:
+              cold: "{{ button.startswith('cold') }}"
               coolest: "{{ state_attr(lamp, 'max_color_temp_kelvin') or 6500 }}"
               warmest: "{{ state_attr(lamp, 'min_color_temp_kelvin') or 2000 }}"
+              can_tint: >-
+                {{ extra_white and (state_attr(lamp, 'supported_color_modes') or [])
+                   | select('in', ['hs', 'xy', 'rgb', 'rgbw', 'rgbww']) | list | count > 0 }}
+              at: >-
+                {% set ns = namespace(cold=0, warm=0) %}
+                {% set rgb = state_attr(lamp, 'rgb_color') %}
+                {% set kelvin = state_attr(lamp, 'color_temp_kelvin') %}
+                {% if kelvin %}{{ kelvin }}
+                {% elif can_tint and rgb %}
+                {% for i in range(3) %}
+                {% set ns.cold = ns.cold + (rgb[i] - coldest_color[i]) | abs %}
+                {% set ns.warm = ns.warm + (rgb[i] - warmest_color[i]) | abs %}
+                {% endfor %}
+                {{ 'coldest' if ns.cold < 30 else 'warmest' if ns.warm < 30 else 4000 }}
+                {% else %}4000{% endif %}
+              kelvin: >-
+                {% if button.endswith('long') %}{{ coolest if cold else warmest }}
+                {% elif at == 'coldest' %}{{ coolest }}
+                {% elif at == 'warmest' %}{{ warmest }}
+                {% else %}
+                {% set mired = [1000000 / at + (-64 if cold else 64), 1] | max %}
+                {{ [[1000000 / mired, warmest] | max, coolest] | min | round(0) | int }}
+                {% endif %}
+              tint: >-
+                {{ can_tint and (button.endswith('long')
+                   or at == ('coldest' if cold else 'warmest')
+                   or (at is number and (at >= coolest * 0.98 if cold else at <= warmest * 1.02))) }}
           - action: light.turn_on
             target:
               entity_id: "{{ lamp }}"
-            data:
-              color_temp_kelvin: >-
-                {% if button == 'warm_long' %}{{ warmest }}
-                {% elif button == 'cold_long' %}{{ coolest }}
-                {% else %}
-                {% set mired = 1000000 / (state_attr(lamp, 'color_temp_kelvin') or 4000) %}
-                {% set mired = mired + (32 if button == 'warm_short' else -32) %}
-                {{ [[1000000 / ([mired, 1] | max), warmest] | max, coolest] | min | round(0) | int }}
-                {% endif %}
-              transition: 0.2
+            data: >-
+              {% if tint %}
+              {{ {'rgb_color': coldest_color if cold else warmest_color, 'transition': 0.2} }}
+              {% else %}
+              {{ {'color_temp_kelvin': kelvin, 'transition': 0.2} }}
+              {% endif %}
 
       # Favorites, with a Text helper: one comma-separated entry per lamp
       - conditions: "{{ button in ['fav1_long', 'fav2_long'] and fav_helper != '' }}"
