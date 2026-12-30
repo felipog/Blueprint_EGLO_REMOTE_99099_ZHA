@@ -19,7 +19,7 @@ Home Assistant automation blueprint for the EGLO connect.z remote 99099 (AwoX `E
 ## Design
 
 - The quirk replaces the standard events with `command: eglo_button`, `args: {button, press, group}`. The blueprint accepts both kinds and turns them into one `button` variable, such as `red_short`. Without the quirk the group is always 1.
-- Required inputs: the remote and lamp 1. Lamps 2 and 3 are optional. If the selected number has no lamp, do nothing.
+- Required inputs: the remote and lamp 1. Lamps 2 and 3 are optional. If the selected number has no lamp, use lamp 1: the remote stays on the last number pressed, so doing nothing makes it look broken.
 - The remote selector filters on the exact model, because EGLO lamps are also made by AwoX.
 - The wheel always moves to a random hue at least 60 degrees away.
 - Warm/cold: a press moves 64 mireds. Holding, or pressing again at the lamp's limit, switches to an adjustable RGB shade beyond the white range (`extra_white`).
@@ -40,6 +40,7 @@ After a push, users must re-import the blueprint in Home Assistant (Settings > A
 
 - 2026-12-30: First version of the blueprint, quirk and README.
 - 2026-12-30: After the first try in Home Assistant: the remote list no longer shows lamps, and warm and cold go further.
+- 2026-12-30: With the quirk installed on the real remote, only favorites with custom actions worked. Likely cause: 2 or 3 was selected without a lamp set. An unset lamp now falls back to lamp 1. Not confirmed yet.
 
 ## Open points
 

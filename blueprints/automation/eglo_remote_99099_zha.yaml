@@ -32,7 +32,7 @@ blueprint:
             - domain: light
     lamp_2:
       name: Lamp 2 (optional)
-      description: Lamp or light group controlled after pressing 2. Needs the quirk.
+      description: Lamp or light group controlled after pressing 2. Needs the quirk. If empty, 2 controls lamp 1.
       default: ""
       selector:
         entity:
@@ -40,7 +40,7 @@ blueprint:
             - domain: light
     lamp_3:
       name: Lamp 3 (optional)
-      description: Lamp or light group controlled after pressing 3. Needs the quirk.
+      description: Lamp or light group controlled after pressing 3. Needs the quirk. If empty, 3 controls lamp 1.
       default: ""
       selector:
         entity:
@@ -182,7 +182,11 @@ variables:
     {% elif c == 'move_to_color_temp' %}{{ 'warm' if p.color_temp_mireds > 300 else 'cold' }}_long
     {% elif c in ['recall', 'store'] and p.scene_id in [1, 2] %}fav{{ p.scene_id }}_{{ 'short' if c == 'recall' else 'long' }}
     {% else %}none{% endif %}
-  group: "{{ trigger.event.data.args.group if trigger.event.data.command | default('') == 'eglo_button' else 1 }}"
+  # Selected lamp number, or 1 if no lamp is set for that number
+  group: >-
+    {% set d = trigger.event.data %}
+    {% set selected = d.args.group if d.command | default('') == 'eglo_button' else 1 %}
+    {{ selected if [lamp_1, lamp_2, lamp_3][selected - 1] else 1 }}
   lamp: "{{ [lamp_1, lamp_2, lamp_3][group - 1] }}"
   fav: "{{ 2 if button.startswith('fav2') else 1 }}"
   extra_white: !input extra_white
@@ -200,7 +204,6 @@ conditions:
 
 actions:
   - choose:
-      # Custom favorite actions run even if no lamp is set for the selected number
       - conditions: "{{ button == 'fav1_short' and fav_mode == 'action' }}"
         sequence: !input fav1_press
       - conditions: "{{ button == 'fav1_long' and fav_mode == 'action' }}"
@@ -209,9 +212,6 @@ actions:
         sequence: !input fav2_press
       - conditions: "{{ button == 'fav2_long' and fav_mode == 'action' }}"
         sequence: !input fav2_hold
-
-      - conditions: "{{ not lamp }}"
-        sequence: []
 
       # The remote sends an extra "on" after most color buttons: skip it if the
       # lamp has only just changed.

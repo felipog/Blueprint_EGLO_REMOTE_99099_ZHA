@@ -24,7 +24,7 @@ A Home Assistant automation blueprint for the EGLO connect.z remote, article 990
 | ♥1, ♥2 | Use the saved color, or your action | Save the color, or your action | No |
 | 1, 2, 3 | Choose the lamp the other buttons control | – | Yes |
 
-Without the quirk, every button controls lamp 1, and a short press on red, green or blue only turns the lamp on.
+If no lamp is set for 2 or 3, that number controls lamp 1. Without the quirk, every button controls lamp 1, and a short press on red, green or blue only turns the lamp on.
 
 ## Warm and cold white
 
