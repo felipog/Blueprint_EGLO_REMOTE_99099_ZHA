@@ -1,0 +1,336 @@
+blueprint:
+  name: EGLO connect.z Remote 99099 (ZHA)
+  description: >-
+    Control up to three lamps with the EGLO connect.z remote 99099
+    (AwoX ERCU_3groups_Zm) through ZHA.
+
+
+    Lamp 1 works right away. Buttons 1/2/3, a short press on red, green or blue,
+    and the loop button need the small ZHA quirk from the
+    [project page](https://github.com/felipog/Blueprint_EGLO_REMOTE_99099_ZHA).
+  domain: automation
+  author: Felipo Gonçalves
+  source_url: https://github.com/felipog/Blueprint_EGLO_REMOTE_99099_ZHA/blob/main/blueprints/automation/eglo_remote_99099_zha.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    remote:
+      name: Remote
+      description: The EGLO remote, paired with ZHA.
+      selector:
+        device:
+          filter:
+            - integration: zha
+              manufacturer: AwoX
+    lamp_1:
+      name: Lamp 1
+      description: Lamp or light group controlled after pressing 1.
+      selector:
+        entity:
+          filter:
+            - domain: light
+    lamp_2:
+      name: Lamp 2 (optional)
+      description: Lamp or light group controlled after pressing 2. Needs the quirk.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: light
+    lamp_3:
+      name: Lamp 3 (optional)
+      description: Lamp or light group controlled after pressing 3. Needs the quirk.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: light
+    favorite_1:
+      name: "Favorite 1 (heart 1)"
+      icon: mdi:heart
+      input:
+        fav1_mode:
+          name: "Favorite 1: function"
+          description: >-
+            **Save / use color**: hold the button to save the lamp's current color
+            and brightness, press it to bring them back.
+            **Custom action**: run the actions chosen below instead.
+          default: color
+          selector:
+            select:
+              options:
+                - label: Save / use color
+                  value: color
+                - label: Custom action
+                  value: action
+        fav1_helper:
+          name: "Favorite 1: storage (optional)"
+          description: >-
+            Only for *Save / use color*. A Text helper used only by this button.
+            Without it, the saved color is lost when Home Assistant restarts.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: input_text
+        fav1_press:
+          name: "Favorite 1: press action"
+          description: "Only for *Custom action*. Runs on a short press."
+          default: []
+          selector:
+            action: {}
+        fav1_hold:
+          name: "Favorite 1: hold action"
+          description: "Only for *Custom action*. Runs when the button is held."
+          default: []
+          selector:
+            action: {}
+    favorite_2:
+      name: "Favorite 2 (heart 2)"
+      icon: mdi:heart
+      input:
+        fav2_mode:
+          name: "Favorite 2: function"
+          description: >-
+            **Save / use color**: hold the button to save the lamp's current color
+            and brightness, press it to bring them back.
+            **Custom action**: run the actions chosen below instead.
+          default: color
+          selector:
+            select:
+              options:
+                - label: Save / use color
+                  value: color
+                - label: Custom action
+                  value: action
+        fav2_helper:
+          name: "Favorite 2: storage (optional)"
+          description: >-
+            Only for *Save / use color*. A Text helper used only by this button.
+            Without it, the saved color is lost when Home Assistant restarts.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: input_text
+        fav2_press:
+          name: "Favorite 2: press action"
+          description: "Only for *Custom action*. Runs on a short press."
+          default: []
+          selector:
+            action: {}
+        fav2_hold:
+          name: "Favorite 2: hold action"
+          description: "Only for *Custom action*. Runs when the button is held."
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 20
+max_exceeded: silent
+
+triggers:
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_id: !input remote
+
+variables:
+  lamp_1: !input lamp_1
+  lamp_2: !input lamp_2
+  lamp_3: !input lamp_3
+  # "eglo_button" comes from the quirk, everything else is a standard ZHA event.
+  button: >-
+    {% set d = trigger.event.data %}
+    {% set c = d.command | default('') %}
+    {% set p = d.params | default({}, true) %}
+    {% if c == 'eglo_button' %}{{ d.args.button }}_{{ d.args.press }}
+    {% elif c in ['on', 'off'] %}{{ c }}_short
+    {% elif c in ['step', 'step_with_on_off'] %}{{ 'dim_down' if p.step_mode == 1 else 'dim_up' }}_short
+    {% elif c in ['move_to_level', 'move_to_level_with_on_off'] %}{{ 'dim_down' if p.level <= 1 else 'dim_up' }}_long
+    {% elif c == 'move_to_hue_and_saturation' %}{{ {254: 'red', 255: 'red', 84: 'green', 85: 'green', 169: 'blue', 170: 'blue'}.get(p.hue, 'unknown') }}_long
+    {% elif c == 'enhanced_move_hue' %}wheel_{{ 'short' if p.move_mode == 1 else 'long' }}
+    {% elif c == 'step_color_temp' %}{{ 'warm' if p.step_mode == 1 else 'cold' }}_short
+    {% elif c == 'move_to_color_temp' %}{{ 'warm' if p.color_temp_mireds > 300 else 'cold' }}_long
+    {% elif c in ['recall', 'store'] and p.scene_id in [1, 2] %}fav{{ p.scene_id }}_{{ 'short' if c == 'recall' else 'long' }}
+    {% else %}none{% endif %}
+  group: "{{ trigger.event.data.args.group if trigger.event.data.command | default('') == 'eglo_button' else 1 }}"
+  lamp: "{{ [lamp_1, lamp_2, lamp_3][group - 1] }}"
+  fav: "{{ 2 if button.startswith('fav2') else 1 }}"
+  fav1_mode: !input fav1_mode
+  fav2_mode: !input fav2_mode
+  fav1_helper: !input fav1_helper
+  fav2_helper: !input fav2_helper
+  fav_mode: "{{ fav1_mode if fav == 1 else fav2_mode }}"
+  fav_helper: "{{ fav1_helper if fav == 1 else fav2_helper }}"
+
+conditions:
+  - "{{ button != 'none' }}"
+
+actions:
+  - choose:
+      # Custom favorite actions run even if no lamp is set for the selected number
+      - conditions: "{{ button == 'fav1_short' and fav_mode == 'action' }}"
+        sequence: !input fav1_press
+      - conditions: "{{ button == 'fav1_long' and fav_mode == 'action' }}"
+        sequence: !input fav1_hold
+      - conditions: "{{ button == 'fav2_short' and fav_mode == 'action' }}"
+        sequence: !input fav2_press
+      - conditions: "{{ button == 'fav2_long' and fav_mode == 'action' }}"
+        sequence: !input fav2_hold
+
+      - conditions: "{{ not lamp }}"
+        sequence: []
+
+      # The remote sends an extra "on" after most color buttons: skip it if the
+      # lamp has only just changed.
+      - conditions: "{{ button == 'on_short' }}"
+        sequence:
+          - condition: template
+            value_template: >-
+              {{ not is_state(lamp, 'on')
+                 or (now() - states[lamp].last_updated).total_seconds() > 1 }}
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+
+      - conditions: "{{ button == 'off_short' }}"
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: "{{ lamp }}"
+
+      - conditions: "{{ button == 'dim_up_short' }}"
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data:
+              brightness_step: 18
+              transition: 0.2
+
+      - conditions: "{{ button == 'dim_up_long' }}"
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data:
+              brightness: 255
+              transition: 0.2
+
+      # Dimming down never switches the lamp on or off
+      - conditions: "{{ button in ['dim_down_short', 'dim_down_long'] }}"
+        sequence:
+          - condition: template
+            value_template: "{{ is_state(lamp, 'on') }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data:
+              brightness: >-
+                {{ 1 if button == 'dim_down_long'
+                   else [(state_attr(lamp, 'brightness') or 255) - 18, 1] | max }}
+              transition: 0.2
+
+      - conditions: "{{ button.split('_')[0] in ['red', 'green', 'blue', 'wheel', 'loop'] }}"
+        sequence:
+          - variables:
+              hue: "{{ (state_attr(lamp, 'hs_color') or [0, 0])[0] }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data:
+              # The wheel moves at least 60 degrees, so the color always changes
+              hs_color:
+                - >-
+                  {% set name = button.split('_')[0] %}
+                  {% if name == 'wheel' %}{{ (hue + range(60, 301) | random) % 360 }}
+                  {% elif name == 'loop' %}{{ (hue + (30 if button == 'loop_short' else -30)) % 360 }}
+                  {% else %}{{ {'red': 0, 'green': 120, 'blue': 240}[name] }}{% endif %}
+                - 100
+              transition: 0.2
+
+      - conditions: "{{ button.split('_')[0] in ['warm', 'cold'] }}"
+        sequence:
+          - variables:
+              coolest: "{{ state_attr(lamp, 'max_color_temp_kelvin') or 6500 }}"
+              warmest: "{{ state_attr(lamp, 'min_color_temp_kelvin') or 2000 }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data:
+              color_temp_kelvin: >-
+                {% if button == 'warm_long' %}{{ warmest }}
+                {% elif button == 'cold_long' %}{{ coolest }}
+                {% else %}
+                {% set mired = 1000000 / (state_attr(lamp, 'color_temp_kelvin') or 4000) %}
+                {% set mired = mired + (32 if button == 'warm_short' else -32) %}
+                {{ [[1000000 / ([mired, 1] | max), warmest] | max, coolest] | min | round(0) | int }}
+                {% endif %}
+              transition: 0.2
+
+      # Favorites, with a Text helper: one comma-separated entry per lamp
+      - conditions: "{{ button in ['fav1_long', 'fav2_long'] and fav_helper != '' }}"
+        sequence:
+          - condition: template
+            value_template: "{{ is_state(lamp, 'on') }}"
+          - action: input_text.set_value
+            target:
+              entity_id: "{{ fav_helper }}"
+            data:
+              value: >-
+                {% set old = states(fav_helper) %}
+                {% set old = (old.split(',') if old.count(',') == 2 else ['', '', '']) %}
+                {% set mode = state_attr(lamp, 'color_mode') %}
+                {% set level = state_attr(lamp, 'brightness') or 255 %}
+                {% if mode == 'color_temp' %}
+                {% set new = 't/' ~ state_attr(lamp, 'color_temp_kelvin') ~ '/' ~ level %}
+                {% elif mode in ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'] %}
+                {% set hs = state_attr(lamp, 'hs_color') %}
+                {% set new = 'c/' ~ hs[0] | round(0) | int ~ '/' ~ hs[1] | round(0) | int ~ '/' ~ level %}
+                {% else %}
+                {% set new = 'b/' ~ level %}
+                {% endif %}
+                {{ (old[:group - 1] + [new] + old[group:]) | join(',') }}
+
+      - conditions: "{{ button in ['fav1_short', 'fav2_short'] and fav_helper != '' }}"
+        sequence:
+          - variables:
+              saved: "{{ 'x/' ~ (states(fav_helper).split(',') + ['', '', ''])[group - 1] }}"
+              parts: "{{ saved.split('/')[1:] }}"
+          - condition: template
+            value_template: "{{ parts[0] in ['t', 'c', 'b'] }}"
+          - action: light.turn_on
+            target:
+              entity_id: "{{ lamp }}"
+            data: >-
+              {% set level = parts[-1] | int %}
+              {% if parts[0] == 't' %}
+              {{ {'color_temp_kelvin': parts[1] | int, 'brightness': level} }}
+              {% elif parts[0] == 'c' %}
+              {{ {'hs_color': [parts[1] | int, parts[2] | int], 'brightness': level} }}
+              {% else %}
+              {{ {'brightness': level} }}
+              {% endif %}
+
+      # Favorites, without a helper: a temporary scene
+      - conditions: "{{ button in ['fav1_long', 'fav2_long'] }}"
+        sequence:
+          - condition: template
+            value_template: "{{ is_state(lamp, 'on') }}"
+          - action: scene.create
+            data:
+              scene_id: "{{ this.entity_id.split('.')[1] }}_fav{{ fav }}_lamp{{ group }}"
+              snapshot_entities:
+                - "{{ lamp }}"
+
+      - conditions: "{{ button in ['fav1_short', 'fav2_short'] }}"
+        sequence:
+          - variables:
+              saved_scene: "scene.{{ this.entity_id.split('.')[1] }}_fav{{ fav }}_lamp{{ group }}"
+          - condition: template
+            value_template: "{{ states[saved_scene] is not none }}"
+          - action: scene.turn_on
+            target:
+              entity_id: "{{ saved_scene }}"
