@@ -42,7 +42,8 @@ After a push, users must re-import the blueprint in Home Assistant (Settings > A
 - 2026-12-30: After the first try in Home Assistant: the remote list no longer shows lamps, and warm and cold go further.
 - 2026-12-30: With the quirk installed on the real remote, only favorites with custom actions worked. Cause: 2 or 3 was selected without a lamp set. Confirmed by the user: after pressing 1, red and the other buttons worked. An unset lamp now falls back to lamp 1.
 - 2026-12-30: The user confirmed on the real remote that 2 and 3 fall back to lamp 1 when only one lamp is set, and that the rest looks good.
+- 2026-12-30: The user tested separate lamps on 2 and 3 with the real remote: a `ZB-CL01` (eWeLight) and an `LCT012` (Signify Netherlands B.V.). A favorite with custom actions also controlled a `TS130F` shutter (`_TZ3210_dwytrmda`), with both press and hold.
 
 ## Open points
 
-- Separate lamps on 2 and 3 have only been tested with simulated lamps. When confirmed on a real remote, update "Status" in the README.
+- None.
