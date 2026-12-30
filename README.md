@@ -67,7 +67,7 @@ The quirk is written for Home Assistant 2026.12.
 
 ## Status
 
-Tested with simulated button presses on Home Assistant 2026.12.4 and ZHA 2.5.2. The events without the quirk match recordings from a real remote. The quirk works on a real remote with lamp 1, including short color presses. Lamps 2 and 3 have not yet been confirmed on a real remote; please open an issue with your results.
+Tested with simulated button presses on Home Assistant 2026.12.4 and ZHA 2.5.2. The events without the quirk match recordings from a real remote. The blueprint and quirk work on a real remote with one lamp. Separate lamps on 2 and 3 have not yet been confirmed on a real remote; please open an issue with your results.
 
 ## Credits
 
